@@ -77,7 +77,7 @@ TOTAL_COUNT=${#TEST_FILES[@]}
 
 for t in "${TEST_FILES[@]}"; do
     echo "  Running ${t}..."
-    ${PIXI} run mojo -I . "${t}" > /dev/null 2>&1
+    ${PIXI} run mojo -I . "${t}"
     echo "  [PASS] ${t}"
     PASSED_COUNT=$((PASSED_COUNT + 1))
 done
@@ -96,7 +96,7 @@ BENCH_FILES=(
 
 for b in "${BENCH_FILES[@]}"; do
     echo "  Executing ${b}..."
-    ${PIXI} run mojo -I . "${b}" > /dev/null 2>&1
+    ${PIXI} run mojo -I . "${b}"
     echo "  [PASS] ${b}"
 done
 
