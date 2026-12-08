@@ -66,6 +66,11 @@ class LumenEngine:
 
     def render(self, cloud: GaussianCloud, camera: Camera) -> RenderResult:
         """Render a Gaussian cloud from a camera viewpoint."""
+        for name in ("image_width", "image_height", "tile_size"):
+            value = getattr(self.config, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+
         t_start = time.perf_counter()
 
         w = self.config.image_width
