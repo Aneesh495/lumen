@@ -35,6 +35,20 @@ class TestLumenCamera(unittest.TestCase):
         self.assertEqual(len(mat[0]), 4)
         self.assertAlmostEqual(mat[3][3], 1.0, places=5)
 
+    def test_parallel_or_zero_up_keeps_view_basis_orthonormal(self):
+        for target, up in (
+            ((1.0, 0.0, 0.0), (1.0, 0.0, 0.0)),
+            ((0.0, 1.0, 0.0), (0.0, -1.0, 0.0)),
+            ((1.0, 2.0, 3.0), (0.0, 0.0, 0.0)),
+        ):
+            with self.subTest(target=target, up=up):
+                rows = Camera(position=(0.0, 0.0, 0.0), target=target, up=up).view_matrix_4x4()
+                assert len(rows) == 4
+                for i in range(3):
+                    for j in range(3):
+                        dot = sum(a * b for a, b in zip(rows[i][:3], rows[j][:3]))
+                        self.assertAlmostEqual(dot, 1.0 if i == j else 0.0)
+
     def test_orbit_trajectory(self):
         cams = CameraTrajectory.orbit(target=(0.0, 0.0, 0.0), radius=4.0, num_frames=12)
         self.assertEqual(len(cams), 12)
