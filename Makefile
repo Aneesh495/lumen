@@ -2,6 +2,7 @@
 
 MOJO ?= $(shell which mojo 2>/dev/null || echo ~/.pixi/bin/pixi run mojo)
 PYTHON ?= python3
+PORT ?= 8000
 BIN_DIR = bin
 SRC_DIR = src
 TEST_DIR = tests
@@ -35,6 +36,9 @@ bench:
 
 run-cli: build
 	./$(BIN_DIR)/lumen --help
+
+run-server:
+	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory web
 
 clean:
 	rm -rf $(BIN_DIR) build dist *.o *.dylib *.so .mojo_cache
