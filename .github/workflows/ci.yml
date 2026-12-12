@@ -31,3 +31,10 @@ jobs:
       - name: Test Python Client SDK
         run: |
           PYTHONPATH=python python3 -m unittest discover -s python/tests
+
+  viewer-keyboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/keyboard.test.cjs
+      - run: python3 tests/browser-keyboard.py google-chrome
