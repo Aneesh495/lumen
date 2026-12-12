@@ -483,11 +483,14 @@
     }, { passive: false });
 
     window.addEventListener("keydown", (e) => {
-        if (e.code === "Space") {
-            e.preventDefault();
-            state.autoOrbit = !state.autoOrbit;
-            autoOrbitCheck.checked = state.autoOrbit;
-        }
+        if (e.code !== "Space" || e.defaultPrevented || e.shiftKey ||
+            e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.target instanceof Element &&
+            e.target.closest("input, select, textarea, button, a[href], [contenteditable]")) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        state.autoOrbit = !state.autoOrbit;
+        autoOrbitCheck.checked = state.autoOrbit;
     });
 
     // UI Event Listeners
