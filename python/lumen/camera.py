@@ -121,13 +121,18 @@ class CameraTrajectory:
             cam_a.target[1] * inv_t + cam_b.target[1] * t_clamped,
             cam_a.target[2] * inv_t + cam_b.target[2] * t_clamped,
         )
-        fov = cam_a.fov_y_deg * inv_t + cam_b.fov_y_deg * t_clamped
+        up = (
+            cam_a.up[0] * inv_t + cam_b.up[0] * t_clamped,
+            cam_a.up[1] * inv_t + cam_b.up[1] * t_clamped,
+            cam_a.up[2] * inv_t + cam_b.up[2] * t_clamped,
+        )
 
         return Camera(
             position=pos,
             target=tgt,
-            up=cam_a.up,
-            fov_y_deg=fov,
-            near_plane=cam_a.near_plane,
-            far_plane=cam_a.far_plane,
+            up=up,
+            fov_x_deg=cam_a.fov_x_deg * inv_t + cam_b.fov_x_deg * t_clamped,
+            fov_y_deg=cam_a.fov_y_deg * inv_t + cam_b.fov_y_deg * t_clamped,
+            near_plane=cam_a.near_plane * inv_t + cam_b.near_plane * t_clamped,
+            far_plane=cam_a.far_plane * inv_t + cam_b.far_plane * t_clamped,
         )
