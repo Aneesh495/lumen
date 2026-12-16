@@ -32,7 +32,7 @@ class Camera:
         dx = self.target[0] - self.position[0]
         dy = self.target[1] - self.position[1]
         dz = self.target[2] - self.position[2]
-        length = math.sqrt(dx * dx + dy * dy + dz * dz)
+        length = math.hypot(dx, dy, dz)
         if length < 1e-6:
             return (0.0, 0.0, -1.0)
         return (dx / length, dy / length, dz / length)
@@ -45,14 +45,14 @@ class Camera:
         rx = f[1] * self.up[2] - f[2] * self.up[1]
         ry = f[2] * self.up[0] - f[0] * self.up[2]
         rz = f[0] * self.up[1] - f[1] * self.up[0]
-        r_len = math.sqrt(rx * rx + ry * ry + rz * rz)
+        r_len = math.hypot(rx, ry, rz)
         if r_len < 1e-6:
             # Use an axis that cannot be parallel to the viewing direction.
             if abs(f[1]) < 0.9:
                 rx, ry, rz = -f[2], 0.0, f[0]
             else:
                 rx, ry, rz = 0.0, f[2], -f[1]
-            r_len = math.sqrt(rx * rx + ry * ry + rz * rz)
+            r_len = math.hypot(rx, ry, rz)
         rx, ry, rz = rx / r_len, ry / r_len, rz / r_len
 
         # true up = cross(r, f)
