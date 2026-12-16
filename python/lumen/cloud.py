@@ -164,36 +164,58 @@ class GaussianCloud:
     def load_ply(cls, filepath: str) -> "GaussianCloud":
         """Load Gaussian cloud from ASCII Stanford PLY file."""
         cloud = cls()
-        header_ended = False
+        fields = (
+            "x", "y", "z", "scale_0", "scale_1", "scale_2",
+            "rot_0", "rot_1", "rot_2", "rot_3", "opacity",
+            "f_dc_0", "f_dc_1", "f_dc_2",
+        )
 
         with open(filepath, "r", encoding="utf-8") as f:
+            if f.readline().strip() != "ply" or f.readline().split() != ["format", "ascii", "1.0"]:
+                raise ValueError("Expected an ASCII PLY 1.0 file")
+
+            element = None
+            vertex_count = None
+            vertex_properties = []
             for line in f:
-                line_str = line.strip()
-                if not header_ended:
-                    if line_str == "end_header":
-                        header_ended = True
-                    continue
+                tokens = line.split()
+                if tokens == ["end_header"]:
+                    break
+                if len(tokens) == 3 and tokens[0] == "element":
+                    element = tokens[1]
+                    if vertex_count is None:
+                        if element != "vertex":
+                            raise ValueError("Expected vertex as the first PLY element")
+                        vertex_count = int(tokens[2])
+                        if vertex_count < 0:
+                            raise ValueError("Invalid PLY vertex count")
+                elif tokens and tokens[0] == "property" and element == "vertex":
+                    if len(tokens) != 3:
+                        raise ValueError("Expected scalar PLY vertex properties")
+                    vertex_properties.append(tokens[2])
+            else:
+                raise ValueError("Incomplete PLY header")
 
-                if not line_str:
-                    continue
+            property_index = {name: i for i, name in enumerate(vertex_properties)}
+            if vertex_count is None or len(property_index) != len(vertex_properties):
+                raise ValueError("Expected unique PLY vertex properties")
+            if any(name not in property_index for name in fields):
+                raise ValueError("Missing Gaussian PLY vertex properties")
+            indexes = [property_index[name] for name in fields]
 
-                parts = line_str.split()
-                if len(parts) >= 14:
-                    pos = (float(parts[0]), float(parts[1]), float(parts[2]))
-                    scl = (float(parts[3]), float(parts[4]), float(parts[5]))
-                    rot = (float(parts[6]), float(parts[7]), float(parts[8]), float(parts[9]))
-                    opc = float(parts[10])
-                    sh = [0.0] * 48
-                    sh[0] = float(parts[11])
-                    sh[1] = float(parts[12])
-                    sh[2] = float(parts[13])
-
-                    cloud.add(Gaussian3D(
-                        position=pos,
-                        scale=scl,
-                        rotation=rot,
-                        opacity=opc,
-                        sh_coeffs=sh,
-                    ))
+            for _ in range(vertex_count):
+                values = f.readline().split()
+                if len(values) != len(vertex_properties):
+                    raise ValueError("Invalid PLY vertex row")
+                vertex = tuple(float(values[i]) for i in indexes)
+                sh = [0.0] * 48
+                sh[:3] = vertex[11:]
+                cloud.add(Gaussian3D(
+                    position=vertex[:3],
+                    scale=vertex[3:6],
+                    rotation=vertex[6:10],
+                    opacity=vertex[10],
+                    sh_coeffs=sh,
+                ))
 
         return cloud

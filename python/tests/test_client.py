@@ -81,6 +81,26 @@ class TestLumenCloud(unittest.TestCase):
         sphere = GaussianCloud.synthetic_sphere(point_count=50, radius=2.0)
         self.assertEqual(len(sphere), 50)
 
+    def test_ply_vertex_fields_follow_header_order(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            ply_path = os.path.join(tmp_dir, "reordered.ply")
+            with open(ply_path, "w", encoding="utf-8") as ply:
+                ply.write(
+                    "ply\nformat ascii 1.0\nelement vertex 1\n"
+                    "property float z\nproperty float x\nproperty float y\n"
+                    "property float scale_0\nproperty float scale_1\nproperty float scale_2\n"
+                    "property float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\n"
+                    "property float opacity\n"
+                    "property float f_dc_2\nproperty float f_dc_1\nproperty float f_dc_0\n"
+                    "end_header\n3 1 2 .1 .2 .3 1 0 0 0 .75 .6 .5 .4\n"
+                )
+            splat, = GaussianCloud.load_ply(ply_path).splats
+            self.assertEqual(splat.position, (1., 2., 3.))
+            self.assertEqual(splat.scale, (.1, .2, .3))
+            self.assertEqual(splat.rotation, (1., 0., 0., 0.))
+            self.assertEqual(splat.opacity, .75)
+            self.assertEqual(splat.sh_coeffs[:3], [.4, .5, .6])
+
     def test_ply_roundtrip(self):
         cloud = GaussianCloud.synthetic_cube(points_per_axis=2, cube_size=1.0)
         with tempfile.NamedTemporaryFile(suffix=".ply", delete=False) as tmp:
