@@ -71,6 +71,19 @@ class LumenEngine:
             if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
 
+        if not math.isfinite(self.config.gaussian_radius_sigma) or self.config.gaussian_radius_sigma <= 0:
+            raise ValueError("gaussian_radius_sigma must be finite and positive")
+        if not 0.0 < self.config.early_termination_alpha <= 1.0:
+            raise ValueError("early_termination_alpha must be in (0, 1]")
+        if not (
+            math.isfinite(self.config.near_plane)
+            and math.isfinite(self.config.far_plane)
+            and 0.0 <= self.config.near_plane < self.config.far_plane
+        ):
+            raise ValueError("near_plane and far_plane must be finite with 0 <= near_plane < far_plane")
+        if not 0.0 < camera.fov_y_deg < 180.0:
+            raise ValueError("fov_y_deg must be between 0 and 180 degrees")
+
         t_start = time.perf_counter()
 
         w = self.config.image_width

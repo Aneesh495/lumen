@@ -117,6 +117,24 @@ class TestLumenCloud(unittest.TestCase):
 
 
 class TestLumenEngine(unittest.TestCase):
+    def test_invalid_projection_parameters_fail_before_rendering(self):
+        cloud = GaussianCloud.synthetic_cube(points_per_axis=1, cube_size=1.)
+        for config_values, camera_values, error in (
+            ({"gaussian_radius_sigma": 0.0}, {}, "gaussian_radius_sigma"),
+            ({"gaussian_radius_sigma": math.nan}, {}, "gaussian_radius_sigma"),
+            ({"early_termination_alpha": 0.0}, {}, "early_termination_alpha"),
+            ({"early_termination_alpha": 1.1}, {}, "early_termination_alpha"),
+            ({"near_plane": 5., "far_plane": 2.}, {}, "near_plane"),
+            ({"far_plane": math.inf}, {}, "far_plane"),
+            ({}, {"fov_y_deg": 0.0}, "fov_y_deg"),
+            ({}, {"fov_y_deg": 180.0}, "fov_y_deg"),
+            ({}, {"fov_y_deg": math.nan}, "fov_y_deg"),
+        ):
+            with self.subTest(config=config_values, camera=camera_values):
+                cfg = RasterizerConfig(image_width=12, image_height=12, **config_values)
+                with self.assertRaisesRegex(ValueError, error):
+                    LumenEngine(cfg).render(cloud, Camera(**camera_values))
+
     def test_rasterize_scene(self):
         cfg = RasterizerConfig(
             image_width=80,
