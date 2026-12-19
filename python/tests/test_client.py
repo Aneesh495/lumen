@@ -135,6 +135,23 @@ class TestLumenEngine(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     LumenEngine(cfg).render(cloud, Camera(**camera_values))
 
+    def test_faint_overlapping_splats_accumulate_before_rgb_quantization(self):
+        # Every splat contributes less than one RGB byte on its own, but the
+        # center must not stay black when their contributions accumulate.
+        cloud = GaussianCloud([Gaussian3D(opacity=0.005) for _ in range(100)])
+        camera = Camera(position=(0.0, 0.0, 2.0))
+        expected_alpha = 1 - 0.995**100
+        expected_rgb = int(0.5 * expected_alpha * 255)
+
+        for tile_size in (1, 3, 16):
+            with self.subTest(tile_size=tile_size):
+                cfg = RasterizerConfig(image_width=8, image_height=6, tile_size=tile_size)
+                output = LumenEngine(cfg).render(cloud, camera)
+                center = 3 * 8 + 4
+                self.assertEqual(output.rgb_bytes[3 * center:3 * center + 3], bytes([expected_rgb]) * 3)
+                self.assertAlmostEqual(output.alpha_values[center], expected_alpha)
+                self.assertEqual(output.rgb_bytes[:3], b"\x00\x00\x00")
+
     def test_rasterize_scene(self):
         cfg = RasterizerConfig(
             image_width=80,

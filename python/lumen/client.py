@@ -160,7 +160,9 @@ class LumenEngine:
                 x_start = tx * tile_size
                 x_end = min(x_start + tile_size, w)
 
-                tile_touched = False
+                tile_width = x_end - x_start
+                # Quantize only on tile writeout, not after each contribution.
+                tile_rgb = None
 
                 for p in projected:
                     if (
@@ -171,7 +173,8 @@ class LumenEngine:
                     ):
                         continue
 
-                    tile_touched = True
+                    if tile_rgb is None:
+                        tile_rgb = [0.0] * (tile_width * (y_end - y_start) * 3)
                     rad_sq = p["radius"] * p["radius"]
 
                     for py in range(y_start, y_end):
@@ -198,21 +201,25 @@ class LumenEngine:
                             trans = 1.0 - cur_a
                             w_color = alpha * trans
 
-                            cur_r = float(rgb_buf[pidx * 3 + 0]) / 255.0 + w_color * p["cr"]
-                            cur_g = float(rgb_buf[pidx * 3 + 1]) / 255.0 + w_color * p["cg"]
-                            cur_b = float(rgb_buf[pidx * 3 + 2]) / 255.0 + w_color * p["cb"]
-
-                            rgb_buf[pidx * 3 + 0] = min(255, int(cur_r * 255.0))
-                            rgb_buf[pidx * 3 + 1] = min(255, int(cur_g * 255.0))
-                            rgb_buf[pidx * 3 + 2] = min(255, int(cur_b * 255.0))
+                            tile_index = ((py - y_start) * tile_width + px - x_start) * 3
+                            tile_rgb[tile_index] += w_color * p["cr"]
+                            tile_rgb[tile_index + 1] += w_color * p["cg"]
+                            tile_rgb[tile_index + 2] += w_color * p["cb"]
 
                             if cur_a < 0.5 and p["depth"] < depth_buf[pidx]:
                                 depth_buf[pidx] = p["depth"]
 
                             alpha_buf[pidx] = cur_a + w_color
 
-                if tile_touched:
+                if tile_rgb is not None:
                     touched_tiles += 1
+                    row_bytes = tile_width * 3
+                    for py in range(y_start, y_end):
+                        lo = (py - y_start) * row_bytes
+                        dst = (py * w + x_start) * 3
+                        rgb_buf[dst:dst + row_bytes] = bytes(
+                            min(255, int(value * 255.0)) for value in tile_rgb[lo:lo + row_bytes]
+                        )
 
         t_end = time.perf_counter()
         elapsed_ms = (t_end - t_start) * 1000.0
