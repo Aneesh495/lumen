@@ -61,16 +61,17 @@ class GaussianCloud:
         cloud = cls()
         step = cube_size / float(points_per_axis - 1) if points_per_axis > 1 else 0.0
         half = cube_size * 0.5
+        start = 0.0 if points_per_axis == 1 else -half
         splat_scale = (step * 0.6) if step > 0 else 0.1
 
         c0 = 0.2820947917
 
         for xi in range(points_per_axis):
-            px = -half + float(xi) * step
+            px = start + float(xi) * step
             for yi in range(points_per_axis):
-                py = -half + float(yi) * step
+                py = start + float(yi) * step
                 for zi in range(points_per_axis):
-                    pz = -half + float(zi) * step
+                    pz = start + float(zi) * step
 
                     norm_r = (px + half) / cube_size if cube_size > 0 else 0.5
                     norm_g = (py + half) / cube_size if cube_size > 0 else 0.5
