@@ -66,6 +66,16 @@ class TestLumenCamera(unittest.TestCase):
 
 
 class TestLumenCloud(unittest.TestCase):
+    def test_ply_round_trip_preserves_optional_sh_coefficients(self):
+        splat = Gaussian3D(sh_coeffs=[i / 100 for i in range(48)])
+        cloud = GaussianCloud([splat, Gaussian3D()])
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "scene.ply")
+            cloud.save_ply(path)
+            restored = GaussianCloud.load_ply(path)
+        self.assertEqual(restored.splats[0].sh_coeffs, splat.sh_coeffs)
+        self.assertEqual(restored.splats[1].sh_coeffs, [0.0] * 48)
+
     def test_cube_generation(self):
         cube = GaussianCloud.synthetic_cube(points_per_axis=3, cube_size=2.0)
         self.assertEqual(len(cube), 27)
