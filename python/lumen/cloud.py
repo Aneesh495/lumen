@@ -131,6 +131,7 @@ class GaussianCloud:
 
     def save_ply(self, filepath: str) -> None:
         """Export Gaussian cloud to ASCII Stanford PLY format."""
+        include_rest = any(any(g.sh_coeffs[3:48]) for g in self.splats)
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("ply\n")
             f.write("format ascii 1.0\n")
@@ -149,6 +150,9 @@ class GaussianCloud:
             f.write("property float f_dc_0\n")
             f.write("property float f_dc_1\n")
             f.write("property float f_dc_2\n")
+            if include_rest:
+                for index in range(45):
+                    f.write(f"property float f_rest_{index}\n")
             f.write("end_header\n")
 
             for g in self.splats:
@@ -157,9 +161,12 @@ class GaussianCloud:
                     f"{g.scale[0]:.6f} {g.scale[1]:.6f} {g.scale[2]:.6f} "
                     f"{g.rotation[0]:.6f} {g.rotation[1]:.6f} {g.rotation[2]:.6f} {g.rotation[3]:.6f} "
                     f"{g.opacity:.6f} "
-                    f"{g.sh_coeffs[0]:.6f} {g.sh_coeffs[1]:.6f} {g.sh_coeffs[2]:.6f}\n"
+                    f"{g.sh_coeffs[0]:.6f} {g.sh_coeffs[1]:.6f} {g.sh_coeffs[2]:.6f}"
                 )
-                f.write(line)
+                if include_rest:
+                    rest = (g.sh_coeffs[3:48] + [0.0] * 45)[:45]
+                    line += " " + " ".join(format(value, ".17g") for value in rest)
+                f.write(line + "\n")
 
     @classmethod
     def load_ply(cls, filepath: str) -> "GaussianCloud":
@@ -203,6 +210,11 @@ class GaussianCloud:
             if any(name not in property_index for name in fields):
                 raise ValueError("Missing Gaussian PLY vertex properties")
             indexes = [property_index[name] for name in fields]
+            rest_indexes = [
+                (index + 3, property_index[name])
+                for index in range(45)
+                if (name := f"f_rest_{index}") in property_index
+            ]
 
             for _ in range(vertex_count):
                 values = f.readline().split()
@@ -211,6 +223,8 @@ class GaussianCloud:
                 vertex = tuple(float(values[i]) for i in indexes)
                 sh = [0.0] * 48
                 sh[:3] = vertex[11:]
+                for coefficient, column in rest_indexes:
+                    sh[coefficient] = float(values[column])
                 cloud.add(Gaussian3D(
                     position=vertex[:3],
                     scale=vertex[3:6],
