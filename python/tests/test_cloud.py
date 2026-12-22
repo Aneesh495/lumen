@@ -20,3 +20,20 @@ class SyntheticCubeTests(unittest.TestCase):
         self.assertEqual(len(cloud), 8)
         self.assertEqual(cloud.bounding_box(), ((-1.75,) * 3, (1.75,) * 3))
         self.assertEqual(cloud.centroid(), (0.0, 0.0, 0.0))
+
+
+class SyntheticSphereTests(unittest.TestCase):
+    def test_invalid_fixture_dimensions(self):
+        for count, radius in ((0, 1), (-1, 1), (True, 1), (2.5, 1),
+                              (3, 0), (3, -1), (3, float("nan")), (3, float("inf"))):
+            with self.subTest(count=count, radius=radius):
+                with self.assertRaises(ValueError):
+                    GaussianCloud.synthetic_sphere(count, radius)
+
+    def test_valid_sphere_has_finite_positions_and_positive_scale(self):
+        import math
+        cloud = GaussianCloud.synthetic_sphere(8, 2.0)
+        self.assertEqual(len(cloud), 8)
+        for splat in cloud.splats:
+            self.assertAlmostEqual(math.sqrt(sum(x*x for x in splat.position)), 2.0)
+            self.assertTrue(all(x > 0 for x in splat.scale))

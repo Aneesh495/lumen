@@ -96,6 +96,10 @@ class GaussianCloud:
     @classmethod
     def synthetic_sphere(cls, point_count: int = 128, radius: float = 1.0) -> "GaussianCloud":
         """Generate a Fibonacci sphere distribution of Gaussian splats."""
+        if isinstance(point_count, bool) or not isinstance(point_count, int) or point_count <= 0:
+            raise ValueError("point_count must be a positive integer")
+        if not math.isfinite(radius) or radius <= 0:
+            raise ValueError("radius must be finite and positive")
         cloud = cls()
         golden_ratio = 1.6180339887
         splat_scale = radius * 0.12
