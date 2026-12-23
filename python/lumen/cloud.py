@@ -58,6 +58,10 @@ class GaussianCloud:
     @classmethod
     def synthetic_cube(cls, points_per_axis: int = 4, cube_size: float = 1.0) -> "GaussianCloud":
         """Generate a regular 3D lattice cube of colored Gaussian splats."""
+        if isinstance(points_per_axis, bool) or not isinstance(points_per_axis, int) or points_per_axis <= 0:
+            raise ValueError("points_per_axis must be a positive integer")
+        if not math.isfinite(cube_size) or cube_size <= 0:
+            raise ValueError("cube_size must be finite and positive")
         cloud = cls()
         step = cube_size / float(points_per_axis - 1) if points_per_axis > 1 else 0.0
         half = cube_size * 0.5
