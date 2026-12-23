@@ -15,6 +15,13 @@ class SyntheticCubeTests(unittest.TestCase):
                 self.assertEqual(cloud.splats[0].sh_coeffs[:3], [0.0, 0.0, 0.0])
                 self.assertTrue(all(value > 0 for value in cloud.splats[0].scale))
 
+    def test_invalid_cube_dimensions(self):
+        for count, size in ((0, 1), (-1, 1), (True, 1), (2.5, 1),
+                            (3, 0), (3, -1), (3, float("nan")), (3, float("inf"))):
+            with self.subTest(count=count, size=size):
+                with self.assertRaises(ValueError):
+                    GaussianCloud.synthetic_cube(count, size)
+
     def test_multi_sample_grid_still_reaches_both_edges(self):
         cloud = GaussianCloud.synthetic_cube(points_per_axis=2, cube_size=3.5)
         self.assertEqual(len(cloud), 8)
