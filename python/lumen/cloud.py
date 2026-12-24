@@ -164,13 +164,9 @@ class GaussianCloud:
             f.write("end_header\n")
 
             for g in self.splats:
-                line = (
-                    f"{g.position[0]:.6f} {g.position[1]:.6f} {g.position[2]:.6f} "
-                    f"{g.scale[0]:.6f} {g.scale[1]:.6f} {g.scale[2]:.6f} "
-                    f"{g.rotation[0]:.6f} {g.rotation[1]:.6f} {g.rotation[2]:.6f} {g.rotation[3]:.6f} "
-                    f"{g.opacity:.6f} "
-                    f"{g.sh_coeffs[0]:.6f} {g.sh_coeffs[1]:.6f} {g.sh_coeffs[2]:.6f}"
-                )
+                # 17 significant digits preserve finite binary64 values in ASCII.
+                values = (*g.position, *g.scale, *g.rotation, g.opacity, *g.sh_coeffs[:3])
+                line = " ".join(format(value, ".17g") for value in values)
                 if include_rest:
                     rest = (g.sh_coeffs[3:48] + [0.0] * 45)[:45]
                     line += " " + " ".join(format(value, ".17g") for value in rest)
