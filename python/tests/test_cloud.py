@@ -44,3 +44,21 @@ class SyntheticSphereTests(unittest.TestCase):
         for splat in cloud.splats:
             self.assertAlmostEqual(math.sqrt(sum(x*x for x in splat.position)), 2.0)
             self.assertTrue(all(x > 0 for x in splat.scale))
+
+
+class PlyPrecisionTests(unittest.TestCase):
+    def test_ascii_roundtrip_preserves_submicron_scale_and_float_values(self):
+        import tempfile
+        from pathlib import Path
+        from lumen.cloud import Gaussian3D
+        original = Gaussian3D(
+            position=(1.23456789012345, -0.000000123, 123456789.12345679),
+            scale=(1e-10, 2e-8, 3.141592653589793e-7),
+            rotation=(0.12345678912345, 0.0, -0.98765432198765, 0.0),
+            opacity=0.876543219876,
+            sh_coeffs=[1e-8, -2e-9, 3.141592653589793] + [0.0] * 45)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "precise.ply"
+            GaussianCloud([original]).save_ply(str(path))
+            restored, = GaussianCloud.load_ply(str(path)).splats
+        self.assertEqual(restored, original)
