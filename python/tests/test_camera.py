@@ -23,6 +23,24 @@ class CameraTrajectoryTests(unittest.TestCase):
 
 
 class CameraNormalizationTests(unittest.TestCase):
+    def test_extreme_finite_direction_and_subtraction_do_not_collapse_basis(self):
+        import math
+        a=Camera(position=(0,0,0),target=(1.7e308,1.7e308,1.7e308))
+        b=Camera(position=(-1.5e308,0,0),target=(1.5e308,1.5e308,0))
+        for camera,expected in ((a,(1/math.sqrt(3),)*3),(b,(2/math.sqrt(5),1/math.sqrt(5),0))):
+            with self.subTest(camera=camera):
+                for value,want in zip(camera.forward_vector(),expected):
+                    self.assertAlmostEqual(value,want)
+        basis=a.view_matrix_4x4()
+        for row in basis[:3]:
+            self.assertAlmostEqual(sum(x*x for x in row[:3]),1)
+
+    def test_invalid_direction_inputs_fail_explicitly(self):
+        for position,target in (((0,0),(1,1,1)), ((0,0,0),(1,1,1,1)),
+                                ((0,0,0),(float("nan"),0,1)), ((float("inf"),0,0),(1,1,1))):
+            with self.subTest(position=position,target=target), self.assertRaises(ValueError):
+                Camera(position=position,target=target).forward_vector()
+
     def test_large_finite_direction_does_not_collapse_view_basis(self):
         scaled = Camera(position=(0, 0, 0), target=(1e200, 2e200, -2e200))
         reference = Camera(position=(0, 0, 0), target=(1, 2, -2))

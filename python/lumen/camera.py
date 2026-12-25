@@ -29,13 +29,30 @@ class Camera:
 
     def forward_vector(self) -> Tuple[float, float, float]:
         """Compute forward unit direction from position to target."""
-        dx = self.target[0] - self.position[0]
-        dy = self.target[1] - self.position[1]
-        dz = self.target[2] - self.position[2]
-        length = math.hypot(dx, dy, dz)
-        if length < 1e-6:
+        if len(self.position) != 3 or len(self.target) != 3:
+            raise ValueError("camera position and target must have three coordinates")
+        try:
+            position, target = tuple(map(float, self.position)), tuple(map(float, self.target))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("camera coordinates must be finite numbers") from exc
+        if not all(math.isfinite(v) for v in (*position, *target)):
+            raise ValueError("camera coordinates must be finite")
+        delta = tuple(t - p for p, t in zip(position, target))
+        coordinate_scale = 1.0
+        if not all(math.isfinite(v) for v in delta):
+            # Opposite-sign finite coordinates can overflow on subtraction.
+            # Rescale both endpoints before subtracting in that case.
+            coordinate_scale = max(map(abs, (*position, *target)))
+            delta = tuple(t / coordinate_scale - p / coordinate_scale
+                          for p, t in zip(position, target))
+        scale = max(map(abs, delta))
+        if scale == 0.0:
             return (0.0, 0.0, -1.0)
-        return (dx / length, dy / length, dz / length)
+        normalized = tuple(v / scale for v in delta)
+        length = math.hypot(*normalized)
+        if scale < 1e-6 / length / coordinate_scale:
+            return (0.0, 0.0, -1.0)
+        return tuple(v / length for v in normalized)
 
     def view_matrix_4x4(self) -> List[List[float]]:
         """Compute 4x4 view transform matrix (look-at)."""
