@@ -23,6 +23,7 @@ struct RenderOutput:
     var height: Int
     var rgb_buffer: FloatBuffer
     var depth_buffer: FloatBuffer
+    var opacity_buffer: FloatBuffer
     var visible_splats: Int
     var total_splat_instances: Int
 
@@ -31,6 +32,7 @@ struct RenderOutput:
         self.height = height
         self.rgb_buffer = FloatBuffer(width * height * 3, 0.0)
         self.depth_buffer = FloatBuffer(width * height, 0.0)
+        self.opacity_buffer = FloatBuffer(width * height, 0.0)
         self.visible_splats = 0
         self.total_splat_instances = 0
 
@@ -56,6 +58,8 @@ def rasterize_scene(
     var width = camera.config.width
     var height = camera.config.height
     var output = RenderOutput(width, height)
+    if config.white_background:
+        output.rgb_buffer.fill(1.0)
 
     var grid = TileGrid(width, height, config.tile_width, config.tile_height)
     var culler = FrustumCuller(camera)
@@ -180,14 +184,6 @@ def rasterize_scene(
             var py_end = grid.get_tile_pixel_max_y(ty)
 
             if range_info.is_empty():
-                # Background fill
-                if config.white_background:
-                    for py in range(py_start, py_end):
-                        for px in range(px_start, px_end):
-                            var p_idx = (py * width + px) * 3
-                            output.rgb_buffer.set(p_idx + 0, 1.0)
-                            output.rgb_buffer.set(p_idx + 1, 1.0)
-                            output.rgb_buffer.set(p_idx + 2, 1.0)
                 continue
 
             # Composite each pixel in tile
@@ -225,7 +221,9 @@ def rasterize_scene(
                     output.rgb_buffer.set(out_idx + 1, acc.color.y)
                     output.rgb_buffer.set(out_idx + 2, acc.color.z)
 
-                    if config.compute_depth:
-                        output.depth_buffer.set(py * width + px, acc.depth)
+                    var pixel_index = py * width + px
+                    output.opacity_buffer.set(pixel_index, acc.alpha)
+                    if config.compute_depth and acc.alpha > 0.0:
+                        output.depth_buffer.set(pixel_index, acc.depth / acc.alpha)
 
     return output^
