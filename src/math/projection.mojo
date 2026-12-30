@@ -31,15 +31,15 @@ struct Covariance2D(ImplicitlyCopyable):
         return self.c00 * self.c11 - self.c01 * self.c01
 
     def inverse(self) -> Covariance2D:
-        var det = self.determinant()
-        if det > -0.0000001 and det < 0.0000001:
+        # Use exact products of finite binary32 coefficients in binary64.
+        # A small absolute determinant alone does not imply singularity.
+        var a = Float64(self.c00)
+        var b = Float64(self.c01)
+        var c = Float64(self.c11)
+        var det = a * c - b * b
+        if det == 0.0:
             return Covariance2D(0.0, 0.0, 0.0)
-        var inv_det = 1.0 / det
-        return Covariance2D(
-            self.c11 * inv_det,
-            -self.c01 * inv_det,
-            self.c00 * inv_det
-        )
+        return Covariance2D(Float32(c / det), Float32(-b / det), Float32(a / det))
 
     def to_mat2(self) -> Mat2x2f:
         return Mat2x2f(self.c00, self.c01, self.c01, self.c11)
