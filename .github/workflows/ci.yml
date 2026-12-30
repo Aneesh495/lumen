@@ -68,3 +68,12 @@ jobs:
         run: mojo -I . tests/test_rasterizer.mojo
       - name: Verify detached native synthetic geometry package
         run: python3 scripts/verify_synthetic_geometry.py
+
+      - name: Compile and verify actual native raster inspection receipt
+        run: |
+          python3 scripts/verify_native_raster.py --output /tmp/native-raster.json
+          python3 tests/browser-native-raster.py google-chrome /tmp/native-raster.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-raster-receipt
+          path: /tmp/native-raster.json
