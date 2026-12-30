@@ -46,24 +46,31 @@ struct Quatf(ImplicitlyCopyable):
     def norm_squared(self) -> Float32:
         return self.w * self.w + self.x * self.x + self.y * self.y + self.z * self.z
 
+    def wide_norm_squared(self) -> Float64:
+        var w = Float64(self.w)
+        var x = Float64(self.x)
+        var y = Float64(self.y)
+        var z = Float64(self.z)
+        return w * w + x * x + y * y + z * z
+
     def norm(self) -> Float32:
-        return sqrt(self.norm_squared())
+        return Float32(sqrt(self.wide_norm_squared()))
 
     def normalized(self) -> Quatf:
-        var n = self.norm()
-        if n > 0.000001:
-            var inv_n = 1.0 / n
-            return Quatf(self.w * inv_n, self.x * inv_n, self.y * inv_n, self.z * inv_n)
+        var n = sqrt(self.wide_norm_squared())
+        if n > 0.0:
+            return Quatf(Float32(Float64(self.w) / n), Float32(Float64(self.x) / n),
+                         Float32(Float64(self.y) / n), Float32(Float64(self.z) / n))
         return Quatf.identity()
 
     def conjugate(self) -> Quatf:
         return Quatf(self.w, -self.x, -self.y, -self.z)
 
     def inverse(self) -> Quatf:
-        var ns = self.norm_squared()
-        if ns > 0.000001:
-            var inv_ns = 1.0 / ns
-            return Quatf(self.w * inv_ns, -self.x * inv_ns, -self.y * inv_ns, -self.z * inv_ns)
+        var ns = self.wide_norm_squared()
+        if ns > 0.0:
+            return Quatf(Float32(Float64(self.w) / ns), Float32(-Float64(self.x) / ns),
+                         Float32(-Float64(self.y) / ns), Float32(-Float64(self.z) / ns))
         return Quatf.identity()
 
     def mul(self, other: Quatf) -> Quatf:
@@ -82,8 +89,10 @@ struct Quatf(ImplicitlyCopyable):
         Rotate 3D vector v using v_rot = q * (0, v) * q^-1.
         """
         var p = Quatf(0.0, v.x, v.y, v.z)
-        var q_inv = self.inverse()
-        var rotated = self.mul(p).mul(q_inv)
+        # A nonzero scalar multiple represents the same orientation.
+        # Normalize first, including the documented zero-to-identity fallback.
+        var q = self.normalized()
+        var rotated = q.mul(p).mul(q.conjugate())
         return Vec3f(rotated.x, rotated.y, rotated.z)
 
     def to_rotation_matrix(self) -> Mat3x3f:
