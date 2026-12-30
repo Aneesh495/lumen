@@ -53,6 +53,34 @@ def test_quaternion_slerp() raises:
     assert_almost_equal(v_mid.y, 0.0, atol=1e-4)
     assert_almost_equal(v_mid.z, -0.707106, atol=1e-4)
 
+def test_scaled_orientation_equivalence() raises:
+    # (1,0,0,1)/sqrt(2) represents the exact quarter-turn around Z.
+    # Both extreme representable coefficient scales must have the same
+    # orientation, and multiplying by the algebraic inverse gives identity.
+    var scale = Float32(1e-20)
+    for _ in range(2):
+        var q = Quatf(scale, 0.0, 0.0, scale)
+        var normed = q.normalized()
+        assert_almost_equal(normed.w, Float32(0.70710678), atol=1e-5)
+        assert_almost_equal(normed.z, Float32(0.70710678), atol=1e-5)
+        var rotated = q.rotate_vec(Vec3f(1.0, 0.0, 0.0))
+        assert_almost_equal(rotated.x, Float32(0.0), atol=1e-5)
+        assert_almost_equal(rotated.y, Float32(1.0), atol=1e-5)
+        var matrix = q.to_rotation_matrix()
+        assert_almost_equal(matrix.m00, Float32(0.0), atol=1e-5)
+        assert_almost_equal(matrix.m10, Float32(1.0), atol=1e-5)
+        var product = q.mul(q.inverse())
+        assert_almost_equal(product.w, Float32(1.0), atol=1e-5)
+        assert_almost_equal(product.z, Float32(0.0), atol=1e-5)
+        scale = Float32(1e20)
+
+    var zero = Quatf(0.0, 0.0, 0.0, 0.0)
+    var fallback = zero.rotate_vec(Vec3f(1.0, 2.0, 3.0))
+    assert_almost_equal(fallback.x, Float32(1.0), atol=1e-5)
+    assert_almost_equal(fallback.y, Float32(2.0), atol=1e-5)
+    assert_almost_equal(fallback.z, Float32(3.0), atol=1e-5)
+
+
 def main() raises:
     print("Testing Quaternion Hamilton Product...")
     test_quaternion_hamilton_product()
@@ -60,4 +88,6 @@ def main() raises:
     test_quaternion_vector_rotation()
     print("Testing Quaternion SLERP...")
     test_quaternion_slerp()
+    print("Testing scale-invariant synthetic orientation...")
+    test_scaled_orientation_equivalence()
     print("All quaternion tests passed successfully!")

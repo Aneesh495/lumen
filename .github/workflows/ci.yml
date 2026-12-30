@@ -58,3 +58,5 @@ jobs:
         run: mojo -I . tests/test_unsigned_radix_stability.mojo
       - name: Execute native covariance and eigenvalue controls
         run: mojo -I . tests/test_cholesky.mojo
+      - name: Execute native quaternion orientation controls
+        run: mojo -I . tests/test_quaternion.mojo
