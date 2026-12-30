@@ -49,6 +49,29 @@ def test_cholesky_reconstruction() raises:
     assert_almost_equal(recon_c01, Float32(2.0), atol=1e-4)
     assert_almost_equal(recon_c11, Float32(5.0), atol=1e-4)
 
+def test_eigenvalue_extreme_finite_covariances() raises:
+    # The minor axis cannot be recovered by subtracting two rounded
+    # enormous eigenvalue terms. Exact diagonal spectra are independent.
+    var small_axis = solve_eigenvalues_2x2(Covariance2D(1e20, 0.0, 1.0))
+    assert_almost_equal(small_axis.lambda_min, Float32(1.0), atol=1e-5)
+    assert_true(small_axis.lambda_max == Float32(1e20))
+    var large_coupling = solve_eigenvalues_2x2(Covariance2D(2e30, 1e30, 2e30))
+    assert_true(large_coupling.lambda_max / Float32(1e30) > 2.99999)
+    assert_true(large_coupling.lambda_max / Float32(1e30) < 3.00001)
+    assert_true(large_coupling.lambda_min / Float32(1e30) > 0.99999)
+    assert_true(large_coupling.lambda_min / Float32(1e30) < 1.00001)
+    assert_true(large_coupling.radius > 0)
+    # Every represented scale yields the same eigenvalue ratios on a
+    # symmetric PSD matrix with analytically known eigenvalues 3s and s.
+    for exponent in range(1, 9):
+        var scale = Float32(1.0)
+        for _ in range(exponent):
+            scale *= Float32(0.01)
+        var spectrum = solve_eigenvalues_2x2(Covariance2D(2.0 * scale, scale, 2.0 * scale))
+        assert_almost_equal(spectrum.lambda_max / scale, Float32(3.0), atol=1e-5)
+        assert_almost_equal(spectrum.lambda_min / scale, Float32(1.0), atol=1e-5)
+
+
 def main() raises:
     print("Testing Diagonal Eigenvalues...")
     test_eigenvalues_diagonal()
@@ -56,4 +79,6 @@ def main() raises:
     test_eigenvalues_coupled()
     print("Testing 3D Cholesky Factorization...")
     test_cholesky_reconstruction()
+    print("Testing extreme finite covariance spectra...")
+    test_eigenvalue_extreme_finite_covariances()
     print("All eigenvalue and Cholesky tests passed successfully!")
