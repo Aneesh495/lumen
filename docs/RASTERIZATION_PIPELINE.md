@@ -134,3 +134,8 @@ For interactive picking, ray intersection, and spatial querying, Lumen builds an
 2. **Sorting**: Splats are sorted by their 30-bit Morton code in $\mathcal{O}(N)$ time.
 3. **Hierarchical Construction**: A radix tree is constructed where internal nodes bound adjacent clusters along the Z-order curve.
 4. **Slab Ray Intersection**: Ray-AABB intersection queries are executed using the Kay-Kajiya slab method, enabling sub-millisecond picking across millions of splats.
+
+
+### Optical output channels
+
+The native Mojo `RenderOutput` exposes RGB, accumulated opacity, and conditional optical depth. The opacity is the sum of front-to-back contribution weights, excluding the background. Depth is the weighted sum of visible splat distances divided by that opacity, or zero when no splat contributes or depth is disabled. White background adds only the remaining transmittance to RGB, leaving opacity and depth unchanged. Empty and fully culled scenes honor the selected background. These are synthetic software-rendering semantics, not physical scene reconstruction accuracy.
