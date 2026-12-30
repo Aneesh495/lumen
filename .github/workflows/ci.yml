@@ -75,7 +75,11 @@ jobs:
         run: |
           python3 scripts/verify_native_raster.py --output /tmp/native-raster.json
           python3 tests/browser-native-raster.py google-chrome /tmp/native-raster.json
+      - name: Reproduce native raster in a relocated source kit
+        run: python3 scripts/package_native_raster.py --receipt /tmp/native-raster.json --archive /tmp/lumen-native-raster.zip
       - uses: actions/upload-artifact@v4
         with:
           name: native-raster-receipt
-          path: /tmp/native-raster.json
+          path: |
+            /tmp/native-raster.json
+            /tmp/lumen-native-raster.zip
