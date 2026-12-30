@@ -60,3 +60,7 @@ jobs:
         run: mojo -I . tests/test_cholesky.mojo
       - name: Execute native quaternion orientation controls
         run: mojo -I . tests/test_quaternion.mojo
+      - name: Execute native covariance inverse and synthetic compositor controls
+        run: |
+          mojo -I . tests/test_projection.mojo
+          mojo -I . tests/test_compositor.mojo
