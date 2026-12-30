@@ -226,7 +226,7 @@ def rasterize_scene(
                     var pixel_index = py * width + px
                     output.opacity_buffer.set(pixel_index, acc.alpha)
                     if (config.compute_depth or config.compute_normals) and acc.alpha > 0.0:
-                        output.depth_buffer.set(pixel_index, acc.depth / acc.alpha)
+                        output.depth_buffer.set(pixel_index, acc.conditional_depth())
 
     if config.compute_normals:
         for y in range(height):
