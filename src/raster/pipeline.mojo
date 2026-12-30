@@ -15,7 +15,7 @@ from .culling import FrustumCuller
 from .radix_sort import encode_tile_depth_key, radix_sort_64bit
 from .binning import TileRangeIndex
 from .compositor import PixelAccumulator, compute_gaussian_pixel_alpha
-from .depth_map import DepthMap
+from .depth_map import valid_depth_normal
 from std.collections import List
 
 struct RenderOutput:
@@ -24,15 +24,17 @@ struct RenderOutput:
     var rgb_buffer: FloatBuffer
     var depth_buffer: FloatBuffer
     var opacity_buffer: FloatBuffer
+    var normal_buffer: FloatBuffer
     var visible_splats: Int
     var total_splat_instances: Int
 
-    def __init__(out self, width: Int, height: Int):
+    def __init__(out self, width: Int, height: Int, compute_normals: Bool = False):
         self.width = width
         self.height = height
         self.rgb_buffer = FloatBuffer(width * height * 3, 0.0)
         self.depth_buffer = FloatBuffer(width * height, 0.0)
         self.opacity_buffer = FloatBuffer(width * height, 0.0)
+        self.normal_buffer = FloatBuffer(width * height * 3 if compute_normals else 0, 0.0)
         self.visible_splats = 0
         self.total_splat_instances = 0
 
@@ -57,7 +59,7 @@ def rasterize_scene(
     """
     var width = camera.config.width
     var height = camera.config.height
-    var output = RenderOutput(width, height)
+    var output = RenderOutput(width, height, config.compute_normals)
     if config.white_background:
         output.rgb_buffer.fill(1.0)
 
@@ -223,7 +225,18 @@ def rasterize_scene(
 
                     var pixel_index = py * width + px
                     output.opacity_buffer.set(pixel_index, acc.alpha)
-                    if config.compute_depth and acc.alpha > 0.0:
+                    if (config.compute_depth or config.compute_normals) and acc.alpha > 0.0:
                         output.depth_buffer.set(pixel_index, acc.depth / acc.alpha)
+
+    if config.compute_normals:
+        for y in range(height):
+            for x in range(width):
+                var normal = valid_depth_normal(output.depth_buffer, width, height, x, y)
+                var idx = (y * width + x) * 3
+                output.normal_buffer.set(idx, normal.x)
+                output.normal_buffer.set(idx + 1, normal.y)
+                output.normal_buffer.set(idx + 2, normal.z)
+        if not config.compute_depth:
+            output.depth_buffer.zero()
 
     return output^

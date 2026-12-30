@@ -65,7 +65,9 @@ jobs:
           mojo -I . tests/test_projection.mojo
           mojo -I . tests/test_compositor.mojo
       - name: Execute end-to-end native rasterizer
-        run: mojo -I . tests/test_rasterizer.mojo
+        run: |
+          mojo -I . tests/test_depth_map.mojo
+          mojo -I . tests/test_rasterizer.mojo
       - name: Verify detached native synthetic geometry package
         run: python3 scripts/verify_synthetic_geometry.py
 

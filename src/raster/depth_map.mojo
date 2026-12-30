@@ -66,3 +66,43 @@ struct DepthMap:
         # Normal vector: (-dz/dx, -dz/dy, 1.0) normalized
         var n = Vec3f(-dz_dx, -dz_dy, 1.0).normalized()
         return n
+
+def _valid_optical_depth(value: Float32) -> Bool:
+    return value > 0.0 and value <= Float32(3.402823466e38)
+
+
+def valid_depth_normal(buffer: FloatBuffer, width: Int, height: Int, x: Int, y: Int) -> Vec3f:
+    """Finite screen-space optical-depth gradient over contributing pixels."""
+    if x < 0 or x >= width or y < 0 or y >= height:
+        return Vec3f(0.0)
+    var center = buffer.get(y * width + x)
+    if not _valid_optical_depth(center):
+        return Vec3f(0.0)
+    var left: Float32 = 0.0
+    var right: Float32 = 0.0
+    var up: Float32 = 0.0
+    var down: Float32 = 0.0
+    if x > 0:
+        left = buffer.get(y * width + x - 1)
+    if x + 1 < width:
+        right = buffer.get(y * width + x + 1)
+    if y > 0:
+        up = buffer.get((y - 1) * width + x)
+    if y + 1 < height:
+        down = buffer.get((y + 1) * width + x)
+    var dx: Float64 = 0.0
+    var dy: Float64 = 0.0
+    if _valid_optical_depth(left) and _valid_optical_depth(right):
+        dx = (Float64(right) - Float64(left)) * 0.5
+    elif _valid_optical_depth(right):
+        dx = Float64(right) - Float64(center)
+    elif _valid_optical_depth(left):
+        dx = Float64(center) - Float64(left)
+    if _valid_optical_depth(up) and _valid_optical_depth(down):
+        dy = (Float64(down) - Float64(up)) * 0.5
+    elif _valid_optical_depth(down):
+        dy = Float64(down) - Float64(center)
+    elif _valid_optical_depth(up):
+        dy = Float64(center) - Float64(up)
+    var magnitude = sqrt(dx * dx + dy * dy + 1.0)
+    return Vec3f(Float32(-dx / magnitude), Float32(-dy / magnitude), Float32(1.0 / magnitude))
