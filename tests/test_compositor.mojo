@@ -49,6 +49,16 @@ def test_early_ray_termination() raises:
     # Transmittance drops as 0.1^10 = 10^-10 < 1e-4
     assert_true(acc.is_saturated(), "Ray must be early terminated due to opacity saturation")
 
+def test_synthetic_gaussian_alpha_keeps_normalized_radius() raises:
+    var small = Covariance2D(1e-10, 0.0, 1e-10).inverse()
+    var ordinary = Covariance2D(1.0, 0.0, 1.0).inverse()
+    var a = compute_gaussian_pixel_alpha(1e-5, 0.0, 0.0, 0.0, small, 0.8)
+    var b = compute_gaussian_pixel_alpha(1.0, 0.0, 0.0, 0.0, ordinary, 0.8)
+    assert_almost_equal(a, b, atol=1e-5)
+    assert_almost_equal(a, Float32(0.48522453), atol=1e-5)
+    assert_true(compute_gaussian_pixel_alpha(4e-5, 0.0, 0.0, 0.0, small, 0.8) == 0.0)
+
+
 def main() raises:
     print("Testing Single Splat Compositing...")
     test_single_splat_compositing()
@@ -56,4 +66,6 @@ def main() raises:
     test_two_splat_order()
     print("Testing Early Ray Termination...")
     test_early_ray_termination()
+    print("Testing synthetic Gaussian normalized radius...")
+    test_synthetic_gaussian_alpha_keeps_normalized_radius()
     print("All compositor tests passed successfully!")

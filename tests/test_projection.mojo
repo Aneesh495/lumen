@@ -58,9 +58,27 @@ def test_ewa_screen_covariance() raises:
     assert_almost_equal(prod00, Float32(1.0), atol=1e-4)
     assert_almost_equal(prod11, Float32(1.0), atol=1e-4)
 
+def test_covariance_inverse_scale_equivalence() raises:
+    # Exact symmetric matrix [[2,1],[1,2]] times scale:
+    # the inverse has diagonal 2/(3s), off diagonal -1/(3s).
+    var scale = Float32(1e-20)
+    for _ in range(2):
+        var cov = Covariance2D(2.0 * scale, scale, 2.0 * scale)
+        var inv = cov.inverse()
+        assert_almost_equal(inv.c00 * scale, Float32(2.0 / 3.0), atol=1e-5)
+        assert_almost_equal(inv.c01 * scale, Float32(-1.0 / 3.0), atol=1e-5)
+        assert_almost_equal(inv.c11 * scale, Float32(2.0 / 3.0), atol=1e-5)
+        assert_almost_equal(cov.c00 * inv.c00 + cov.c01 * inv.c01, Float32(1.0), atol=1e-5)
+        scale = Float32(1e20)
+    var singular = Covariance2D(1.0, 1.0, 1.0).inverse()
+    assert_true(singular.c00 == 0.0 and singular.c01 == 0.0 and singular.c11 == 0.0)
+
+
 def main() raises:
     print("Testing Projective Jacobian...")
     test_jacobian_analytical()
     print("Testing EWA Screen Covariance...")
     test_ewa_screen_covariance()
+    print("Testing finite covariance inverse scale equivalence...")
+    test_covariance_inverse_scale_equivalence()
     print("All projection tests passed successfully!")
