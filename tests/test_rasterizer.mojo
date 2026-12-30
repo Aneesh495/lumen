@@ -155,7 +155,41 @@ def test_layered_optical_output() raises:
         assert_true(bg.depth_buffer.get(idx) == 0.0)
         assert_true(bg.rgb_buffer.get(3 * idx) == 1.0)
 
+
+def test_native_normal_channel() raises:
+    var cfg = CameraConfig(width=9, height=7, focal_x=20.0, focal_y=20.0, principal_x=4.5, principal_y=3.5)
+    var camera = PinholeCamera(cfg, Vec3f(0.0), Quatf.identity())
+    var cloud = GaussianCloud()
+    var sh = List[Float32]()
+    for _ in range(48):
+        sh.append(0.0)
+    cloud.add_gaussian(Gaussian3D(Vec3f(0.0, 0.0, 5.0), Vec3f(0.25), Quatf.identity(), 0.25), sh)
+    var normal = rasterize_scene(cloud, camera, RenderConfig(compute_normals=True))
+    var hidden_depth = rasterize_scene(cloud, camera, RenderConfig(compute_normals=True, compute_depth=False))
+    var disabled = rasterize_scene(cloud, camera, RenderConfig())
+    assert_true(disabled.normal_buffer.size() == 0)
+    assert_true(normal.normal_buffer.size() == 189)
+    var covered = 0
+    var uncovered = 0
+    for idx in range(63):
+        var visible = normal.opacity_buffer.get(idx) > 0.0
+        assert_almost_equal(normal.normal_buffer.get(3*idx), Float32(0.0), atol=1e-5)
+        assert_almost_equal(normal.normal_buffer.get(3*idx+1), Float32(0.0), atol=1e-5)
+        if visible:
+            covered += 1
+            assert_almost_equal(normal.normal_buffer.get(3*idx+2), Float32(1.0), atol=1e-5)
+        else:
+            uncovered += 1
+            assert_true(normal.normal_buffer.get(3*idx+2) == 0.0)
+        assert_true(hidden_depth.depth_buffer.get(idx) == 0.0)
+        for k in range(3):
+            assert_almost_equal(normal.normal_buffer.get(3*idx+k), hidden_depth.normal_buffer.get(3*idx+k), atol=1e-6)
+    assert_true(covered > 0 and uncovered > 0)
+
 def main() raises:
+    print("Testing optional native normals without exposing depth...")
+    test_native_normal_channel()
+
     print("Testing empty background and conditional depth...")
     test_empty_background_and_conditional_depth()
     print("Testing End-to-End Single Splat Rasterization...")

@@ -59,7 +59,23 @@ def test_synthetic_gaussian_alpha_keeps_normalized_radius() raises:
     assert_true(compute_gaussian_pixel_alpha(4e-5, 0.0, 0.0, 0.0, small, 0.8) == 0.0)
 
 
+
+def test_conditional_depth_constant_across_opacity() raises:
+    for d in range(1, 8):
+        for i in range(1, 7):
+            var depth = Float32(d) * 1.25
+            var opacity = Float32(i) * 0.004
+            var acc = PixelAccumulator()
+            for j in range(5):
+                _ = acc.blend(Vec3f(0.5), opacity * Float32(j + 1), depth)
+            assert_almost_equal(acc.conditional_depth(), depth, atol=1e-6)
+    var empty = PixelAccumulator()
+    assert_true(empty.conditional_depth() == 0.0)
+
 def main() raises:
+    print("Testing uniform optical depth under low-opacity accumulation...")
+    test_conditional_depth_constant_across_opacity()
+
     print("Testing Single Splat Compositing...")
     test_single_splat_compositing()
     print("Testing Two Splat Front-to-Back Ordering...")

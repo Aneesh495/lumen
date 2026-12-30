@@ -12,12 +12,16 @@ struct PixelAccumulator(ImplicitlyCopyable):
     var alpha: Float32
     var transmittance: Float32
     var depth: Float32
+    var depth_weight: Float64
+    var precise_depth_sum: Float64
 
     def __init__(out self):
         self.color = Vec3f(0.0, 0.0, 0.0)
         self.alpha = 0.0
         self.transmittance = 1.0
         self.depth = 0.0
+        self.depth_weight = 0.0
+        self.precise_depth_sum = 0.0
 
     def is_saturated(self, threshold: Float32 = TRANSMITTANCE_EPSILON) -> Bool:
         return self.transmittance <= threshold
@@ -45,12 +49,20 @@ struct PixelAccumulator(ImplicitlyCopyable):
 
         # Depth accumulation (weighted by opacity contribution)
         self.depth += splat_depth * weight
+        self.depth_weight += Float64(weight)
+        self.precise_depth_sum += Float64(splat_depth) * Float64(weight)
 
         # Transmittance update: T = T * (1 - alpha)
         self.transmittance *= (1.0 - splat_alpha)
         self.alpha = 1.0 - self.transmittance
 
         return self.is_saturated()
+
+    def conditional_depth(self) -> Float32:
+        # Avoid cancellation in 1 - transmittance for translucent pixels.
+        if self.depth_weight > 0.0:
+            return Float32(self.precise_depth_sum / self.depth_weight)
+        return 0.0
 
     def finalize(mut self, white_background: Bool):
         if white_background:
