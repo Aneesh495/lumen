@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumen | Native raster inspection</title><link rel="stylesheet" href="css/native.css"></head>
+<body>
+<main>
+<header><p class="eyebrow">LUMEN / NATIVE MOJO</p><a href="index.html">Return to interactive viewer</a></header>
+<h1>What a pixel contains.</h1>
+<p class="intro">Inspect the actual output of the compiled software renderer, not the browser approximation. Five controlled scenes share the same camera and are checked against a separate analytical reference at two tile sizes.</p>
+<section class="status" id="status" role="status">Loading verified raster receipt...</section>
+<section class="workspace" id="workspace" hidden>
+  <div class="figure">
+    <div class="controls"><label>Scene <select id="scene"></select></label><label>Channel <select id="channel"><option value="rgb">RGB</option><option value="opacity">Opacity</option><option value="depth">Optical depth</option></select></label></div>
+    <div class="frame"><canvas id="image" width="17" height="13" tabindex="0" aria-label="Rendered pixel grid; use arrow keys to move the selected pixel"></canvas><div id="reticle" aria-hidden="true"></div></div>
+    <p class="caption" id="legend">RGB with the chosen background. Click or use arrow keys to inspect a pixel.</p>
+  </div>
+  <aside><p class="eyebrow">SELECTED PIXEL</p><h2 id="coordinate">8, 6</h2>
+    <dl><div><dt>Red</dt><dd id="red">-</dd></div><div><dt>Green</dt><dd id="green">-</dd></div><div><dt>Blue</dt><dd id="blue">-</dd></div><div><dt>Opacity</dt><dd id="opacity">-</dd></div><div><dt>Optical depth</dt><dd id="depth">-</dd></div></dl>
+    <p id="counts" class="caption"></p>
+    <p>Depth is the contribution-weighted mean for visible splats, not a distance to the white background. Zero means no contribution.</p>
+  </aside>
+</section>
+<footer><a href="https://github.com/Aneesh495/lumen">Source and verification</a><span>Fictional geometry, actual native output.</span></footer>
+</main><script src="js/native.js"></script></body></html>
