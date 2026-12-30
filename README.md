@@ -185,6 +185,14 @@ To run the complete 6-stage verification pipeline (typography scan, C ABI tests,
 bash scripts/verify_all.sh
 ```
 
+For a standalone, deterministic native geometry check using only synthetic inputs, run:
+
+```sh
+python3 scripts/verify_synthetic_geometry.py --archive lumen-geometry-source.zip
+```
+
+The bounded preview verifies the composed orientation, covariance, inverse, eigenvalue and Gaussian-response math against independent formulas. See [the synthetic geometry guide](docs/SYNTHETIC_GEOMETRY.md); this source package is not a full renderer distribution.
+
 ### 3. Native CLI Usage
 
 Compile and run the native Lumen executable:
