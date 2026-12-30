@@ -30,25 +30,26 @@ def solve_eigenvalues_2x2(cov: Covariance2D) -> Eigen2D:
     Analytically compute eigenvalues of [a, b; b, c]:
     lambda = (a + c) / 2 +/- sqrt(((a - c) / 2)^2 + b^2).
     """
-    var a = cov.c00
-    var b = cov.c01
-    var c = cov.c11
+    # Binary64 products of binary32 entries are exact and cannot overflow
+    # for finite covariance entries. Recover the small eigenvalue from
+    # the determinant rather than subtracting nearly identical large terms.
+    var a = Float64(cov.c00)
+    var b = Float64(cov.c01)
+    var c = Float64(cov.c11)
 
     var mid = (a + c) * 0.5
     var diff = (a - c) * 0.5
-    var discriminant = diff * diff + b * b
-    var root = sqrt(discriminant)
-
+    var root = sqrt(diff * diff + b * b)
     var l_max = mid + root
-    var l_min = mid - root
-    if l_min < 0.0:
-        l_min = 0.0
+    var l_min = Float64(0.0)
+    if l_max > 0.0:
+        l_min = max((a * c - b * b) / l_max, Float64(0.0))
 
-    # 3-sigma bounding radius: 3 * sqrt(lambda_max)
+    # 3-sigma bounding radius for representable screen-space radii.
     var r_float = 3.0 * sqrt(l_max)
     var r = Int(ceil(r_float))
 
-    return Eigen2D(l_max, l_min, r)
+    return Eigen2D(Float32(l_max), Float32(l_min), r)
 
 
 struct Cholesky3D(ImplicitlyCopyable):

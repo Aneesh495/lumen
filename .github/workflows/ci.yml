@@ -56,3 +56,5 @@ jobs:
           mojo --version
       - name: Execute actual Mojo unsigned-key sorting and independent oracle
         run: mojo -I . tests/test_unsigned_radix_stability.mojo
+      - name: Execute native covariance and eigenvalue controls
+        run: mojo -I . tests/test_cholesky.mojo
